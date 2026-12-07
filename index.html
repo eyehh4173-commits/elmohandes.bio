@@ -27,9 +27,16 @@ h1{font-size:25px;font-weight:900;color:#fff}
 .toggle{margin-top:24px;background:#27272a;border:1px solid rgba(255,255,255,.15);padding:10px 20px;border-radius:99px;color:#e4e4e7;font-size:13px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer}
 .panel{display:none;margin-top:20px;padding-top:20px;border-top:1px solid rgba(255,255,255,.1);flex-direction:column;gap:10px;text-align:right}
 .panel label{font-size:12px;color:#fbbf24;font-weight:700}
-input{width:100%;padding:12px;background:#121215;border:1px solid rgba(255,255,255,.15);border-radius:12px;font-size:14px;color:#fff;font-family:'Cairo',sans-serif}
+input[type=text],input[type=url]{width:100%;padding:12px;background:#121215;border:1px solid rgba(255,255,255,.15);border-radius:12px;font-size:14px;color:#fff;font-family:'Cairo',sans-serif}
+.file-lbl{display:block;text-align:center;background:rgba(245,158,11,.12);border:1px dashed #f59e0b;color:#fbbf24;padding:12px;border-radius:12px;cursor:pointer;font-weight:700;font-size:13px}
 .btn{background:#f59e0b;color:#09090b;border:none;padding:13px;border-radius:12px;font-weight:800;cursor:pointer;font-size:14px;font-family:'Cairo',sans-serif}
-.btn-copy{background:#10b981;color:#fff;margin-top:6px}
+.btn-save{background:#3b82f6;color:#fff}
+.btn-copy{background:#10b981;color:#fff;margin-top:4px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:99;align-items:center;justify-content:center;padding:20px}
+.m-box{background:#18181b;padding:20px;border-radius:24px;border:1px solid rgba(255,255,255,.15);text-align:center;width:100%;max-width:320px}
+#cvs{border-radius:50%;border:3px solid #f59e0b;touch-action:none;background:#09090b;margin:10px 0}
+.m-btns{display:flex;gap:10px;margin-top:12px}
+.m-btns button{flex:1;padding:10px;border-radius:10px;border:none;font-family:'Cairo',sans-serif;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -37,30 +44,46 @@ input{width:100%;padding:12px;background:#121215;border:1px solid rgba(255,255,2
   <div class="cover"></div>
   <div class="profile">
     <div class="av-box">
-      <img id="av" class="avatar" src="me.jpg" alt="صورتي" onerror="this.src='https://ui-avatars.com'">
+      <img id="av" class="avatar" src="https://ui-avatars.com" alt="صورتي">
       <div class="badge">✓</div>
     </div>
     <h1 id="nm">مروان</h1>
     <div id="nk" class="nick">@ELMOHANDS</div>
     <div id="gr" class="grade">🎓 السنة الدراسية</div>
     <nav id="lk" class="links"></nav>
-    <button type="button" class="toggle" id="tglBtn">⚙️ إدارة المنصة (للمالك)</button>
+    <button type="button" class="toggle" id="tglBtn">⚙️ إدارة المنصة وتعديل الصورة</button>
     <section id="pnl" class="panel">
-      <label>تعديل بياناتك الشخصية</label>
+      <label>1. اختيار وقص الصورة الشخصية</label>
+      <label class="file-lbl">🖼️ اضغط لاختيار صورة وقصها<input type="file" id="fInp" accept="image/*" style="display:none"></label>
+      <label>2. تعديل البيانات الشخصية</label>
       <input type="text" id="inNm" placeholder="الاسم بالكامل">
       <input type="text" id="inNk" placeholder="اسم الشهرة">
       <input type="text" id="inGr" placeholder="السنة الدراسية">
-      <label>إضافة حساب سوشيال ميديا</label>
+      <button type="button" class="btn btn-save" id="saveInfoBtn">💾 حفظ البيانات الشخصية</button>
+      <label>3. إضافة حساب سوشيال ميديا</label>
       <input type="text" id="inPl" placeholder="اسم المنصة (فيسبوك، يوتيوب، تيك توك...)">
       <input type="url" id="inUr" placeholder="الرابط (https://...)">
       <button type="button" class="btn" id="addBtn">+ إضافة الرابط</button>
-      <button type="button" class="btn btn-copy" id="copyBtn">📋 نسخ الكود الجاهز لنشره للجميع</button>
+      <button type="button" class="btn btn-copy" id="copyBtn">📋 4. نسخ الكود الجاهز لنشره للجميع</button>
     </section>
   </div>
 </main>
+
+<div class="modal" id="modal">
+  <div class="m-box">
+    <h3 style="color:#fbbf24;font-size:16px">اسحب الصورة وكبّرها بصباعك</h3>
+    <canvas id="cvs" width="180" height="180"></canvas>
+    <input type="range" id="zoom" min="0.5" max="3" step="0.05" value="1" style="width:100%;accent-color:#f59e0b">
+    <div class="m-btns">
+      <button type="button" id="cCancel" style="background:#27272a;color:#fff">إلغاء</button>
+      <button type="button" id="cOk" style="background:#f59e0b;color:#09090b">حفظ الصورة ✓</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const PASS = "ELMOHANDSMARWANeng2942010@";
-let data = /*DATA*/{"name":"مروان","nickname":"ELMOHANDS","grade":"السنة الدراسية","links":[{"platform":"فيسبوك","url":"https://facebook.com"},{"platform":"يوتيوب","url":"https://youtube.com"}]}/*END*/;
+let data = /*DATA*/{"name":"مروان","nickname":"ELMOHANDS","grade":"السنة الدراسية","pic":"","links":[{"platform":"فيسبوك","url":"https://facebook.com"},{"platform":"يوتيوب","url":"https://youtube.com"}]}/*END*/;
 
 function icon(p){
   p=(p||"").toLowerCase();
@@ -74,6 +97,7 @@ function icon(p){
 }
 
 function render(){
+  if(data.pic) document.getElementById('av').src = data.pic;
   document.getElementById('nm').innerText = data.name;
   document.getElementById('nk').innerText = data.nickname ? '@'+data.nickname : '';
   document.getElementById('gr').innerText = '🎓 ' + data.grade;
@@ -85,14 +109,14 @@ function render(){
     d.innerHTML = `<a href="${l.url}" target="_blank"><div class="icon">${icon(l.platform)}</div><span>${l.platform}</span><span class="arrow">←</span></a>`;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'del-btn'; b.innerText = 'حذف';
-    b.onclick = ()=>{ if(confirm('حذف؟')){ data.links.splice(i,1); render(); } };
+    b.onclick = ()=>{ if(confirm('حذف الرابط؟')){ data.links.splice(i,1); render(); } };
     d.appendChild(b); box.appendChild(d);
   });
 }
 
 document.getElementById('tglBtn').onclick = function(){
   const p = document.getElementById('pnl'), c = document.getElementById('card');
-  if(p.style.display === 'flex'){ p.style.display='none'; c.classList.remove('admin'); this.innerText='⚙️ إدارة المنصة (للمالك)'; return; }
+  if(p.style.display === 'flex'){ p.style.display='none'; c.classList.remove('admin'); this.innerText='⚙️ إدارة المنصة وتعديل الصورة'; return; }
   if(prompt('اكتب كلمة السر:') === PASS){
     document.getElementById('inNm').value = data.name;
     document.getElementById('inNk').value = data.nickname;
@@ -101,14 +125,12 @@ document.getElementById('tglBtn').onclick = function(){
   } else alert('كلمة السر خطأ!');
 };
 
-['inNm','inNk','inGr'].forEach(id=>{
-  document.getElementById(id).oninput = ()=>{
-    data.name = document.getElementById('inNm').value;
-    data.nickname = document.getElementById('inNk').value;
-    data.grade = document.getElementById('inGr').value;
-    render();
-  };
-});
+document.getElementById('saveInfoBtn').onclick = ()=>{
+  data.name = document.getElementById('inNm').value;
+  data.nickname = document.getElementById('inNk').value;
+  data.grade = document.getElementById('inGr').value;
+  render(); alert('تم حفظ البيانات الشخصية!');
+};
 
 document.getElementById('addBtn').onclick = ()=>{
   const pl = document.getElementById('inPl').value.trim(), ur = document.getElementById('inUr').value.trim();
@@ -118,16 +140,27 @@ document.getElementById('addBtn').onclick = ()=>{
   render();
 };
 
-document.getElementById('copyBtn').onclick = ()=>{
-  document.getElementById('pnl').style.display='none';
-  document.getElementById('card').classList.remove('admin');
-  document.getElementById('tglBtn').innerText='⚙️ إدارة المنصة (للمالك)';
-  let h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-  h = h.replace(/\/\*DATA\*\/[\s\S]*?\/\*END\*\//, '/*DATA*/' + JSON.stringify(data) + '/*END*/');
-  navigator.clipboard.writeText(h).then(()=>alert('تم النسخ! الصقه في index.html على GitHub واحفظه.'));
+// قص الصورة بحجم صغير (180px) عشان النسخ ميتقطعش أبداً
+let img = new Image(), ix = 0, iy = 0, drag = false, sx = 0, sy = 0;
+const cvs = document.getElementById('cvs'), ctx = cvs.getContext('2d');
+function draw(){
+  const z = parseFloat(document.getElementById('zoom').value);
+  ctx.clearRect(0,0,180,180);
+  ctx.drawImage(img, ix, iy, img.width*z, img.height*z);
+}
+document.getElementById('fInp').onchange = e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ev=>{
+    img.onload = ()=>{
+      const s = Math.max(180/img.width, 180/img.height);
+      const zm = document.getElementById('zoom');
+      zm.min = s*0.6; zm.max = s*3; zm.value = s;
+      ix = (180 - img.width*s)/2; iy = (180 - img.height*s)/2;
+      document.getElementById('modal').style.display = 'flex';
+      draw();
+    };
+    img.src = ev.target.result;
+  };
+  r.readAsDataURL(f);
 };
-
-render();
-</script>
-</body>
-</html>

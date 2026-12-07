@@ -81,18 +81,11 @@ input[type=text],input[type=url]{width:100%;padding:12px;background:#121215;bord
   </div>
 </div>
 
+<script id="db" type="application/json">{"name":"مروان","nickname":"ELMOHANDS","grade":"السنة الدراسية","pic":"","links":[{"platform":"فيسبوك","url":"https://facebook.com"},{"platform":"يوتيوب","url":"https://youtube.com"}]}</script>
+
 <script>
 var PASS = "ELMOHANDSMARWANeng2942010@";
-var appData = {
-  name: "مروان",
-  nickname: "ELMOHANDS",
-  grade: "السنة الدراسية",
-  pic: "",
-  links: [
-    {platform: "فيسبوك", url: "https://facebook.com"},
-    {platform: "يوتيوب", url: "https://youtube.com"}
-  ]
-};
+var appData = JSON.parse(document.getElementById("db").textContent);
 
 function getIcon(p) {
   p = (p || "").toLowerCase();
@@ -188,6 +181,3 @@ function pickImg(e) {
   r.onload = function(ev) {
     img.onload = function() {
       var s = Math.max(180 / img.width, 180 / img.height);
-      var zm = document.getElementById("zoom");
-      zm.min = s * 0.6;
-      zm.max = s * 3;

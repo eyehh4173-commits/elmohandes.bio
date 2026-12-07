@@ -51,20 +51,20 @@ input[type=text],input[type=url]{width:100%;padding:12px;background:#121215;bord
     <div id="nk" class="nick">@ELMOHANDS</div>
     <div id="gr" class="grade">🎓 السنة الدراسية</div>
     <nav id="lk" class="links"></nav>
-    <button type="button" class="toggle" id="tglBtn">⚙️ إدارة المنصة وتعديل الصورة</button>
+    <button type="button" class="toggle" id="tglBtn" onclick="openAdmin()">⚙️ إدارة المنصة وتعديل الصورة</button>
     <section id="pnl" class="panel">
       <label>1. اختيار وقص الصورة الشخصية</label>
-      <label class="file-lbl">🖼️ اضغط لاختيار صورة وقصها<input type="file" id="fInp" accept="image/*" style="display:none"></label>
+      <label class="file-lbl">🖼️ اضغط لاختيار صورة وقصها<input type="file" accept="image/*" style="display:none" onchange="pickImg(event)"></label>
       <label>2. تعديل البيانات الشخصية</label>
       <input type="text" id="inNm" placeholder="الاسم بالكامل">
       <input type="text" id="inNk" placeholder="اسم الشهرة">
       <input type="text" id="inGr" placeholder="السنة الدراسية">
-      <button type="button" class="btn btn-save" id="saveInfoBtn">💾 حفظ البيانات الشخصية</button>
+      <button type="button" class="btn btn-save" onclick="saveInfo()">💾 حفظ البيانات الشخصية</button>
       <label>3. إضافة حساب سوشيال ميديا</label>
       <input type="text" id="inPl" placeholder="اسم المنصة (فيسبوك، يوتيوب، تيك توك...)">
       <input type="url" id="inUr" placeholder="الرابط (https://...)">
-      <button type="button" class="btn" id="addBtn">+ إضافة الرابط</button>
-      <button type="button" class="btn btn-copy" id="copyBtn">📋 4. نسخ الكود الجاهز لنشره للجميع</button>
+      <button type="button" class="btn" onclick="addLink()">+ إضافة الرابط</button>
+      <button type="button" class="btn btn-copy" onclick="copyCode()">📋 4. نسخ الكود الجاهز لنشره للجميع</button>
     </section>
   </div>
 </main>
@@ -73,94 +73,121 @@ input[type=text],input[type=url]{width:100%;padding:12px;background:#121215;bord
   <div class="m-box">
     <h3 style="color:#fbbf24;font-size:16px">اسحب الصورة وكبّرها بصباعك</h3>
     <canvas id="cvs" width="180" height="180"></canvas>
-    <input type="range" id="zoom" min="0.5" max="3" step="0.05" value="1" style="width:100%;accent-color:#f59e0b">
+    <input type="range" id="zoom" min="0.5" max="3" step="0.05" value="1" oninput="drawImg()" style="width:100%;accent-color:#f59e0b">
     <div class="m-btns">
-      <button type="button" id="cCancel" style="background:#27272a;color:#fff">إلغاء</button>
-      <button type="button" id="cOk" style="background:#f59e0b;color:#09090b">حفظ الصورة ✓</button>
+      <button type="button" onclick="closeModal()" style="background:#27272a;color:#fff">إلغاء</button>
+      <button type="button" onclick="saveImg()" style="background:#f59e0b;color:#09090b">حفظ الصورة ✓</button>
     </div>
   </div>
 </div>
 
 <script>
-const PASS = "ELMOHANDSMARWANeng2942010@";
-let data = /*DATA*/{"name":"مروان","nickname":"ELMOHANDS","grade":"السنة الدراسية","pic":"","links":[{"platform":"فيسبوك","url":"https://facebook.com"},{"platform":"يوتيوب","url":"https://youtube.com"}]}/*END*/;
+var PASS = "ELMOHANDSMARWANeng2942010@";
+var appData = {
+  name: "مروان",
+  nickname: "ELMOHANDS",
+  grade: "السنة الدراسية",
+  pic: "",
+  links: [
+    {platform: "فيسبوك", url: "https://facebook.com"},
+    {platform: "يوتيوب", url: "https://youtube.com"}
+  ]
+};
 
-function icon(p){
-  p=(p||"").toLowerCase();
-  if(p.includes('يوتيوب')||p.includes('youtube'))return'▶️';
-  if(p.includes('فيس')||p.includes('facebook'))return'📘';
-  if(p.includes('انست')||p.includes('insta'))return'📸';
-  if(p.includes('تيك')||p.includes('tiktok'))return'🎵';
-  if(p.includes('تلج')||p.includes('تليج')||p.includes('tele'))return'✈️';
-  if(p.includes('واتس')||p.includes('whats'))return'💬';
-  return'🔗';
+function getIcon(p) {
+  p = (p || "").toLowerCase();
+  if (p.indexOf("يوتيوب") > -1 || p.indexOf("youtube") > -1) return "▶️";
+  if (p.indexOf("فيس") > -1 || p.indexOf("facebook") > -1) return "📘";
+  if (p.indexOf("انست") > -1 || p.indexOf("insta") > -1) return "📸";
+  if (p.indexOf("تيك") > -1 || p.indexOf("tiktok") > -1) return "🎵";
+  if (p.indexOf("تلج") > -1 || p.indexOf("تليج") > -1 || p.indexOf("tele") > -1) return "✈️";
+  if (p.indexOf("واتس") > -1 || p.indexOf("whats") > -1) return "💬";
+  return "🔗";
 }
 
-function render(){
-  if(data.pic) document.getElementById('av').src = data.pic;
-  document.getElementById('nm').innerText = data.name;
-  document.getElementById('nk').innerText = data.nickname ? '@'+data.nickname : '';
-  document.getElementById('gr').innerText = '🎓 ' + data.grade;
-  const box = document.getElementById('lk');
-  box.innerHTML = '';
-  data.links.forEach((l,i)=>{
-    const d = document.createElement('div');
-    d.className = 'link-card';
-    d.innerHTML = `<a href="${l.url}" target="_blank"><div class="icon">${icon(l.platform)}</div><span>${l.platform}</span><span class="arrow">←</span></a>`;
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'del-btn'; b.innerText = 'حذف';
-    b.onclick = ()=>{ if(confirm('حذف الرابط؟')){ data.links.splice(i,1); render(); } };
-    d.appendChild(b); box.appendChild(d);
-  });
+function showData() {
+  if (appData.pic) {
+    document.getElementById("av").src = appData.pic;
+  }
+  document.getElementById("nm").innerText = appData.name;
+  document.getElementById("nk").innerText = appData.nickname ? "@" + appData.nickname : "";
+  document.getElementById("gr").innerText = "🎓 " + appData.grade;
+  var box = document.getElementById("lk");
+  box.innerHTML = "";
+  for (var i = 0; i < appData.links.length; i++) {
+    var l = appData.links[i];
+    box.innerHTML += '<div class="link-card"><a href="' + l.url + '" target="_blank"><div class="icon">' + getIcon(l.platform) + '</div><span>' + l.platform + '</span><span class="arrow">←</span></a><button type="button" class="del-btn" onclick="delLink(' + i + ')">حذف</button></div>';
+  }
 }
 
-document.getElementById('tglBtn').onclick = function(){
-  const p = document.getElementById('pnl'), c = document.getElementById('card');
-  if(p.style.display === 'flex'){ p.style.display='none'; c.classList.remove('admin'); this.innerText='⚙️ إدارة المنصة وتعديل الصورة'; return; }
-  if(prompt('اكتب كلمة السر:') === PASS){
-    document.getElementById('inNm').value = data.name;
-    document.getElementById('inNk').value = data.nickname;
-    document.getElementById('inGr').value = data.grade;
-    p.style.display='flex'; c.classList.add('admin'); this.innerText='✖️ إغلاق';
-  } else alert('كلمة السر خطأ!');
-};
-
-document.getElementById('saveInfoBtn').onclick = ()=>{
-  data.name = document.getElementById('inNm').value;
-  data.nickname = document.getElementById('inNk').value;
-  data.grade = document.getElementById('inGr').value;
-  render(); alert('تم حفظ البيانات الشخصية!');
-};
-
-document.getElementById('addBtn').onclick = ()=>{
-  const pl = document.getElementById('inPl').value.trim(), ur = document.getElementById('inUr').value.trim();
-  if(!pl || !ur) return alert('اكتب الاسم والرابط');
-  data.links.push({platform:pl, url:ur});
-  document.getElementById('inPl').value=''; document.getElementById('inUr').value='';
-  render();
-};
-
-// قص الصورة بحجم صغير (180px) عشان النسخ ميتقطعش أبداً
-let img = new Image(), ix = 0, iy = 0, drag = false, sx = 0, sy = 0;
-const cvs = document.getElementById('cvs'), ctx = cvs.getContext('2d');
-function draw(){
-  const z = parseFloat(document.getElementById('zoom').value);
-  ctx.clearRect(0,0,180,180);
-  ctx.drawImage(img, ix, iy, img.width*z, img.height*z);
+function openAdmin() {
+  var p = document.getElementById("pnl");
+  var c = document.getElementById("card");
+  var b = document.getElementById("tglBtn");
+  if (p.style.display === "flex") {
+    p.style.display = "none";
+    c.className = "shell";
+    b.innerText = "⚙️ إدارة المنصة وتعديل الصورة";
+    return;
+  }
+  var pw = prompt("اكتب كلمة السر:");
+  if (pw === PASS) {
+    document.getElementById("inNm").value = appData.name;
+    document.getElementById("inNk").value = appData.nickname;
+    document.getElementById("inGr").value = appData.grade;
+    p.style.display = "flex";
+    c.className = "shell admin";
+    b.innerText = "✖️ إغلاق";
+  } else if (pw !== null) {
+    alert("كلمة السر خطأ!");
+  }
 }
-document.getElementById('fInp').onchange = e=>{
-  const f = e.target.files[0]; if(!f) return;
-  const r = new FileReader();
-  r.onload = ev=>{
-    img.onload = ()=>{
-      const s = Math.max(180/img.width, 180/img.height);
-      const zm = document.getElementById('zoom');
-      zm.min = s*0.6; zm.max = s*3; zm.value = s;
-      ix = (180 - img.width*s)/2; iy = (180 - img.height*s)/2;
-      document.getElementById('modal').style.display = 'flex';
-      draw();
-    };
-    img.src = ev.target.result;
-  };
-  r.readAsDataURL(f);
-};
+
+function saveInfo() {
+  appData.name = document.getElementById("inNm").value;
+  appData.nickname = document.getElementById("inNk").value;
+  appData.grade = document.getElementById("inGr").value;
+  showData();
+  alert("تم حفظ البيانات!");
+}
+
+function addLink() {
+  var pl = document.getElementById("inPl").value;
+  var ur = document.getElementById("inUr").value;
+  if (!pl || !ur) {
+    alert("اكتب اسم المنصة والرابط");
+    return;
+  }
+  appData.links.push({platform: pl, url: ur});
+  document.getElementById("inPl").value = "";
+  document.getElementById("inUr").value = "";
+  showData();
+}
+
+function delLink(idx) {
+  if (confirm("حذف الرابط؟")) {
+    appData.links.splice(idx, 1);
+    showData();
+  }
+}
+
+var img = new Image(), ix = 0, iy = 0, drag = false, sx = 0, sy = 0;
+var cvs = document.getElementById("cvs");
+var ctx = cvs.getContext("2d");
+
+function drawImg() {
+  var z = parseFloat(document.getElementById("zoom").value);
+  ctx.clearRect(0, 0, 180, 180);
+  ctx.drawImage(img, ix, iy, img.width * z, img.height * z);
+}
+
+function pickImg(e) {
+  var f = e.target.files[0];
+  if (!f) return;
+  var r = new FileReader();
+  r.onload = function(ev) {
+    img.onload = function() {
+      var s = Math.max(180 / img.width, 180 / img.height);
+      var zm = document.getElementById("zoom");
+      zm.min = s * 0.6;
+      zm.max = s * 3;
